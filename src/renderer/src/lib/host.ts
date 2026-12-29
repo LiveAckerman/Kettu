@@ -1405,15 +1405,20 @@ function qualifySessions(hostId: string, value: unknown): void {
   qualifySession(hostId, value)
 }
 
-function qualifyHandoff(hostId: string, value: unknown): void {
+/** `botHostId` is the Bot's host as the session's host recorded it; none means that host itself. */
+function qualifyHandoff(hostId: string | null, value: unknown, botHostId: unknown): void {
   const handoff = value as { botId?: unknown; name?: unknown } | null | undefined
   if (
     typeof handoff?.botId === 'string' &&
     handoff.botId.length > 0 &&
     typeof handoff.name === 'string'
   ) {
-    handoff.botId = botKey(hostId, handoff.botId)
+    handoff.botId = botKey(recordedBotHost(hostId, botHostId), handoff.botId)
   }
+}
+
+function recordedBotHost(hostId: string | null, botHostId: unknown): string | null {
+  return resolveBotHomeHost(hostId, typeof botHostId === 'string' && botHostId ? botHostId : null)
 }
 
 /**
@@ -1433,9 +1438,7 @@ function qualifyFromSession(
     handoff?: unknown
     bot?: unknown
   }
-  if (sessionHostId !== null && from.handoff !== undefined) {
-    qualifyHandoff(sessionHostId, from.handoff)
-  }
+  qualifyHandoff(sessionHostId, from.handoff, from.hostId)
   const rawHomeHostId =
     from.hostId === null
       ? null
@@ -1508,6 +1511,9 @@ function qualifyThreadEntry(
       return
     default:
       if (hostId !== null) qualify(hostId, entry, 0, fallbackHomeHostId)
+      else if (record.kind === 'bot_handoff' && typeof record.botId === 'string') {
+        record.botId = botKey(recordedBotHost(null, record.botHostId), record.botId)
+      }
   }
 }
 
@@ -1762,7 +1768,7 @@ function qualify(
     qualifySessionBot(hostId, { bot: record })
   } else if (typeof record.kind === 'string' && record.kind.startsWith('bot_')) {
     if (typeof record.botId === 'string' && record.botId.length > 0) {
-      record.botId = botKey(hostId, record.botId)
+      record.botId = botKey(recordedBotHost(hostId, record.botHostId), record.botId)
     }
     if (typeof record.requestId === 'string' && record.requestId.length > 0) {
       learnBotRequestHost(record.requestId, hostId)
@@ -1791,14 +1797,7 @@ function qualify(
   if (record.from !== undefined && typeof record.from === 'object' && record.from !== null) {
     qualifyFromSession(hostId, record.from, fallbackHomeHostId)
   }
-  const handoff = record.handoff as { botId?: unknown; name?: unknown } | null | undefined
-  if (
-    typeof handoff?.botId === 'string' &&
-    handoff.botId.length > 0 &&
-    typeof handoff.name === 'string'
-  ) {
-    handoff.botId = botKey(hostId, handoff.botId)
-  }
+  qualifyHandoff(hostId, record.handoff, record.hostId)
   if (
     typeof record.id === 'string' &&
     typeof record.agentId === 'string' &&

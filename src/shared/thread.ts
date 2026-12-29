@@ -2755,6 +2755,8 @@ export interface BotHandoffEntry {
   kind: 'bot_handoff'
   id: string
   botId: string
+  /** The paired host the Bot lives on, as the session's host knows it; absent for its own Bots. */
+  botHostId?: string
   botName: string
   botHandle: string
   botSessionId: string | null
@@ -4828,6 +4830,7 @@ export function isThreadEntry(value: unknown): value is ThreadEntry {
     case 'bot_handoff':
       return (
         typeof value.botId === 'string' &&
+        (value.botHostId === undefined || typeof value.botHostId === 'string') &&
         typeof value.botName === 'string' &&
         typeof value.botHandle === 'string' &&
         (value.botSessionId === null || typeof value.botSessionId === 'string') &&

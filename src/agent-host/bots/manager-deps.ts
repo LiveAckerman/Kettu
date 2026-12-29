@@ -495,6 +495,7 @@ export interface BotSessionBridge {
     sessionId: string,
     params: {
       botId: string
+      botHostId?: string
       botName: string
       botHandle: string
       botSessionId: string | null

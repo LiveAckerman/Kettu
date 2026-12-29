@@ -609,6 +609,7 @@ describe('End-to-end two-host BotManager cross-host handoff and explicit work ru
       )
       expect(handed.isError).toBeUndefined()
       expect(sessionsA.handoffEntries).toHaveLength(1)
+      expect(sessionsA.handoffEntries[0]!.entry).toMatchObject({ botHostId: 'host-b' })
       expect(sessionsB.handoffEntries).toHaveLength(0) // Host B does not write local handoff entries for Host A's session.
       expect(sessionsB.createdWork).toHaveLength(1)
       const workSessionB = sessionsB.createdWork[0]!.sessionId

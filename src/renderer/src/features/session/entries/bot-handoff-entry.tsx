@@ -12,7 +12,7 @@ import { botHost, resolveRecordTargetHost, sessionKeyForHost } from '@renderer/l
 import { hostPath, onHost } from '@renderer/lib/host-paths'
 import { cn } from '@renderer/lib/utils'
 import { useBotOfChatSession } from '@renderer/stores/bot-pages'
-import { useBotsStore } from '@renderer/stores/bots'
+import { handoffBotKey, useBotsStore } from '@renderer/stores/bots'
 import { openBot, openSession } from '@renderer/stores/view'
 import { useEntry, useEntryAnimation } from '../use-thread'
 import { RequestStatusBadge } from './bot-job'
@@ -28,7 +28,9 @@ export const BotHandoffEntry = memo(function BotHandoffEntry({
   entryId: string
 }) {
   const { t } = useTranslation('bots')
-  const entry = useEntry(sessionId, entryId, 'bot_handoff')
+  const stored = useEntry(sessionId, entryId, 'bot_handoff')
+  const botId = useBotsStore((s) => (stored ? handoffBotKey(s.byId, stored.botId) : ''))
+  const entry = stored && { ...stored, botId }
   const animation = useEntryAnimation(sessionId, entryId)
   const bot = useBotsStore((s) => (entry ? s.byId[entry.botId] : undefined))
   const botHome =

@@ -101,6 +101,7 @@ import {
   botsHostClosed,
   botsOn,
   followBotHosts,
+  handoffBotKey,
   isSummaryBotWorkReadOnly,
   requestsOfBot,
   shownProjectBotIdsKey,
@@ -2626,6 +2627,48 @@ describe('fromHost and fromHostEvent fast qualification paths', () => {
     } finally {
       forgetHostSessions(HOST_A)
     }
+  })
+
+  it('keeps a handed-off Bot on its own host, not on that of the session', () => {
+    const SELF_ID_ON_REMOTE = '11111111-1111-1111-1111-111111111111'
+    followRemoteHosts((id) => id === HOST_A || id === HOST_B)
+    const entries = (hostId?: string) => [
+      { kind: 'bot_handoff', id: 'sent', botId: 'bot-x', ...(hostId && { botHostId: hostId }) },
+      {
+        kind: 'user',
+        id: 'back',
+        content: [],
+        from: { sessionId: 's', hostId, handoff: { botId: 'bot-x', name: 'X' } },
+      },
+      { kind: 'bot_target_access', id: 'ask', hostId, handoff: { botId: 'bot-x', name: 'X' } },
+    ]
+    type Row = { botId: string; from: { handoff: Row }; handoff: Row }
+    const ids = (page: unknown) => {
+      const [sent, back, ask] = (page as { entries: [Row, Row, Row] }).entries
+      return [sent.botId, back.from.handoff.botId, ask.handoff.botId]
+    }
+    const remote = (hostId?: string) =>
+      ids(fromHost(HOST_A, 'sessions.page', { entries: entries(hostId), older: null }))
+    try {
+      expect(remote(SELF_ID_ON_REMOTE)).toEqual(['bot-x', 'bot-x', 'bot-x'])
+      expect(remote(HOST_B)).toEqual(Array(3).fill(botKey(HOST_B, 'bot-x')))
+      expect(remote()).toEqual(Array(3).fill(botKey(HOST_A, 'bot-x')))
+      const local = fromLocalHost('sessions.page', { entries: entries(HOST_B), older: null })
+      expect(ids(local).slice(0, 2)).toEqual(Array(2).fill(botKey(HOST_B, 'bot-x')))
+    } finally {
+      forgetHostSessions(HOST_A)
+      followRemoteHosts(() => false)
+    }
+  })
+
+  it('finds the Bot of a hand-off row that kept no host', () => {
+    const bot = {} as BotView
+    const onA = botKey(HOST_A, 'bot-x')
+    const onB = botKey(HOST_B, 'bot-x')
+    expect(handoffBotKey({ 'bot-x': bot }, onA)).toBe('bot-x')
+    expect(handoffBotKey({ 'bot-x': bot, [onA]: bot }, onA)).toBe(onA)
+    expect(handoffBotKey({ 'bot-x': bot, [onB]: bot }, onA)).toBe(onA)
+    expect(handoffBotKey({}, onA)).toBe(onA)
   })
 
   it('filters malformed or empty agent IDs from remote agents.list while keeping unknown harnesses', () => {

@@ -964,6 +964,7 @@ export class RemoteBotHandoffs {
     const entryId =
       this.host.deps.sessions.addHandoffEntry(params.sessionId, {
         botId: target.bot.id,
+        botHostId: target.hostId,
         botName: target.bot.name,
         botHandle: target.bot.handle,
         botSessionId: started.botSessionId ?? null,

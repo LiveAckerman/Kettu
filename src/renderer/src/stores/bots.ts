@@ -88,6 +88,7 @@ import {
   learnBotHost,
   learnBotRequestHost,
   markSessionLocal,
+  rawBotId,
   rawSessionId,
   relinkBotWork,
   resolveRecordTargetHost,
@@ -681,6 +682,17 @@ function ownsBotOnHost(
     return hostOfBotKey(scopedBotId) === null && botHost(scopedBotId) === null
   }
   return hasBotOnHost(scopedBotId, hostId) || homes[scopedBotId] === hostId
+}
+
+/**
+ * The key of the Bot a hand-off row names. Rows written before they kept the Bot's host name it on
+ * the session's host; when it is not there, the only Bot with the same raw ID is the one meant.
+ */
+export function handoffBotKey(byId: Readonly<Record<string, BotView>>, botId: string): string {
+  if (byId[botId]) return botId
+  const raw = rawBotId(botId)
+  const matches = Object.keys(byId).filter((key) => rawBotId(key) === raw)
+  return matches.length === 1 ? matches[0]! : botId
 }
 
 /** Resolves a Bot's home host from `homes` first so known local Bots never fall through. */

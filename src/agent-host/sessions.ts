@@ -7250,6 +7250,7 @@ export class SessionManager {
     sessionId: string,
     params: {
       botId: string
+      botHostId?: string
       botName: string
       botHandle: string
       botSessionId: string | null
@@ -7264,6 +7265,7 @@ export class SessionManager {
       kind: 'bot_handoff',
       id: this.nextId(live),
       botId: params.botId,
+      ...(params.botHostId ? { botHostId: params.botHostId } : {}),
       botName: params.botName,
       botHandle: params.botHandle,
       botSessionId: params.botSessionId,
