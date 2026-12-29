@@ -1,0 +1,56 @@
+name: Mac cross build
+
+# Only for trying the fix: the Apple silicon app, built on an Intel runner. Publishes nothing.
+on:
+  push:
+    branches: [ci/mac-cross-build]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install packages for both architectures
+        run: |
+          printf 'supportedArchitectures:\n  os: [current]\n  cpu: [x64, arm64]\n' >> pnpm-workspace.yaml
+          pnpm install --frozen-lockfile
+          ls node_modules/.pnpm | grep node-datachannel+darwin-arm64
+      - run: npm pkg set version=0.2.0
+      - run: node tools/install/cua-driver.mjs --arch arm64
+      - run: node tools/install/remote-desktop.mjs --arch arm64
+      - run: pnpm build:only
+        env:
+          MAIN_VITE_UPDATE_MODE: link
+          NODE_OPTIONS: --max-old-space-size=8192
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - run: node tools/install/device-helpers.mjs
+      - name: Build node-pty for arm64
+        run: pnpm exec electron-builder install-app-deps --arch arm64
+      - run: pnpm exec electron-builder --mac --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check the app is for Apple silicon
+        run: |
+          app=dist/mac-arm64/Kettu.app
+          lipo -archs "$app/Contents/MacOS/Kettu" | grep arm64
+          find "$app" -name pty.node -o -name spawn-helper -o -name '*datachannel*.node' | while read -r f; do echo "$f: $(lipo -archs "$f")"; done
+          lipo -archs "$(find "$app" -path '*build/Release/pty.node' | head -1)" | grep arm64
+          find "$app" -path '*darwin-arm64*' -name '*.node' | grep -q datachannel
+          codesign --verify --deep --strict "$app"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kettu-mac-arm64
+          path: dist/*.dmg
+          if-no-files-found: error
