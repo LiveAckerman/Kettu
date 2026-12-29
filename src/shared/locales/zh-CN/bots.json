@@ -708,6 +708,8 @@
     "back": "交回",
     "backFailed": "没做成",
     "took": "用了 {{time}}",
+    "showResult": "展开结果",
+    "hideResult": "收起结果",
     "noResult": "它没有留下结果。",
     "revealFile": "在它的工作区里显示 {{name}}",
     "revealFailed": "没能显示这个文件。",

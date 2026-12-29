@@ -740,6 +740,8 @@
     "back": "handed back",
     "backFailed": "could not finish",
     "took": "took {{time}}",
+    "showResult": "Show result",
+    "hideResult": "Hide result",
     "noResult": "It left no result.",
     "revealFile": "Show {{name}} in its workspace",
     "revealFailed": "The file could not be shown.",

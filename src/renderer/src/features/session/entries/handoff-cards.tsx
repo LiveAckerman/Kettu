@@ -2,8 +2,10 @@
 // and what came back (the result, its files and how long it took). Both are drawn as the same cards
 // as a chat's receipts and notices.
 
+import { useId, useState } from 'react'
 import {
   AlertCircleIcon,
+  ArrowDown01Icon,
   File02Icon,
   Image01Icon,
   SquareLock01Icon,
@@ -24,6 +26,7 @@ import { cn } from '@renderer/lib/utils'
 import { openBotSpaceFile } from '@renderer/stores/bot-panel'
 import { useBotOfChatSession } from '@renderer/stores/bot-pages'
 import { useBotsStore } from '@renderer/stores/bots'
+import { useFindRevealNonce } from '@renderer/stores/find'
 import { useSessionsStore } from '@renderer/stores/sessions'
 import { openBot } from '@renderer/stores/view'
 import { Markdown } from '../markdown'
@@ -111,18 +114,33 @@ export function HandoffSentCard({
   )
 }
 
+const MAX_TOGGLED = 500
+// The results the user opened or closed, which stay so when the thread scrolls back to them.
+const toggledResults = new Map<string, boolean>()
+
+function rememberToggled(key: string, open: boolean): void {
+  toggledResults.delete(key)
+  toggledResults.set(key, open)
+  if (toggledResults.size > MAX_TOGGLED) {
+    toggledResults.delete(toggledResults.keys().next().value!)
+  }
+}
+
 /**
  * What came back from a job handed to a Bot: its answer, the files it saved for the job, how long
- * it took, and a line saying the sender sees nothing else of the Bot.
+ * it took, and a line saying the sender sees nothing else of the Bot. The answer starts folded,
+ * unless the job failed, and opens when a search finds something in it.
  */
 export function HandoffResultCard({
   sessionId,
+  entryId,
   handoff,
   at,
   className,
 }: {
   /** The session the report is in, the one that handed the job out. */
   sessionId: string
+  entryId: string
   handoff: FromHandoff
   at?: number
   className?: string
@@ -136,6 +154,19 @@ export function HandoffResultCard({
   const name = bot?.name ?? handoff.name
   const failed = handoff.status === 'failed'
   const external = bot?.external !== undefined || handoff.later === true
+  const resultId = useId()
+  const resultKey = `${sessionId}\0${entryId}`
+  const [open, setOpen] = useState(() => toggledResults.get(resultKey) ?? failed)
+  const showResult = (next: boolean): void => {
+    rememberToggled(resultKey, next)
+    setOpen(next)
+  }
+  const revealNonce = useFindRevealNonce(sessionId, entryId)
+  const [seenReveal, setSeenReveal] = useState(0)
+  if (revealNonce !== seenReveal) {
+    setSeenReveal(revealNonce)
+    if (revealNonce > 0) setOpen(true)
+  }
   const openHandoffFile = (file: FromHandoffFile) => {
     if (!canReveal) {
       openBot(handoff.botId)
@@ -180,11 +211,28 @@ export function HandoffResultCard({
             </span>
           )
         )}
+        {handoff.result && (
+          <button
+            type="button"
+            className="ks-botback__toggle"
+            aria-expanded={open}
+            aria-controls={open ? resultId : undefined}
+            onClick={() => showResult(!open)}
+          >
+            {open ? t('handoff.hideResult') : t('handoff.showResult')}
+            <Glyph icon={ArrowDown01Icon} size={12} />
+          </button>
+        )}
       </div>
       {handoff.result ? (
-        <div className={cn('ks-botback__body', failed && 'ks-botback__body--failed')}>
-          <Markdown markdown={handoff.result} />
-        </div>
+        open && (
+          <div
+            id={resultId}
+            className={cn('ks-botback__body', failed && 'ks-botback__body--failed')}
+          >
+            <Markdown markdown={handoff.result} />
+          </div>
+        )
       ) : (
         <p className="ks-botback__body ks-botback__body--none">{t('handoff.noResult')}</p>
       )}

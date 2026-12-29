@@ -586,6 +586,33 @@ button.ks-botrow:focus-visible {
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
+.ks-botback__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  outline: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.ks-botback__toggle:not(.ks-botback__took + *) {
+  margin-left: auto;
+}
+.ks-botback__toggle:hover {
+  color: var(--text-primary);
+}
+.ks-botback__toggle:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-ring-color);
+}
+.ks-botback__toggle svg {
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.ks-botback__toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
 .ks-botback__body {
   margin: 8px 0 0 30px;
   font-size: var(--ui-size);
